@@ -40,7 +40,7 @@ The initial prototype uses one local model for multiple roles. Separate models a
 
 - **Runtime:** Node.js
 - **Language:** TypeScript
-- **Local model runtime:** LM Studio
+- **Local model runtimes:** LM Studio and llama.cpp
 - **Model API:** OpenAI-compatible API
 - **CLI:** Commander
 - **Initial persistence:** JSON files
@@ -62,9 +62,9 @@ The first milestone is intentionally small:
 
 - [ ] Initialize a TypeScript CLI project.
 - [ ] Accept a `run` command and task input.
-- [ ] Connect to the local LM Studio endpoint.
-- [ ] Send a prompt to the selected local model.
-- [ ] Display the model response and execution status.
+- [x] Connect to an OpenAI-compatible local model endpoint.
+- [x] Send a prompt to the selected local model.
+- [x] Display the model response.
 
 Example:
 
@@ -72,30 +72,61 @@ Example:
 penguin run "Hello Penguin"
 ```
 
-The endpoint and model identifier should be configurable to match the local LM Studio setup.
+The endpoint and model identifier are configurable for both supported local runtimes.
 
-To choose a model interactively, run `penguin model`. The selected model is saved in the
-user-editable JSON file `~/.config/penguin-cli/config.json`:
+## Providers
+
+Penguin CLI supports LM Studio and llama.cpp through the same OpenAI-compatible API:
+
+| Provider | Default base URL | Model variable | Base URL variable |
+| --- | --- | --- | --- |
+| LM Studio | `http://localhost:1249/v1` | `LM_STUDIO_MODEL` | `LM_STUDIO_BASE_URL` |
+| llama.cpp | `http://localhost:8080/v1` | `LLAMA_CPP_MODEL` | `LLAMA_CPP_BASE_URL` |
+
+Start the provider's server before using `penguin model` or `penguin run`.
+
+### Selecting a provider and model
+
+Run `penguin model` to select a provider and then choose one of the models exposed by its
+server. Each provider's model is saved independently in the user-editable JSON file
+`~/.config/penguin-cli/config.json`:
 
 ```json
 {
-  "LM_STUDIO_MODEL": "your-model-id"
+  "provider": "lm-studio",
+  "LM_STUDIO_MODEL": "your-lm-studio-model-id",
+  "LLAMA_CPP_MODEL": "your-llama-cpp-model-id"
 }
 ```
 
-`penguin model` lets you select either LM Studio or llama.cpp and saves each provider's model separately.
-For each provider, environment variables take precedence over config values, which take precedence over defaults.
-The provider is selected with `PENGUIN_PROVIDER`; if it is absent, the saved provider is used, and if that is also absent, LM Studio is used.
+Use `PENGUIN_PROVIDER=lm-studio` or `PENGUIN_PROVIDER=llama.cpp` to override the saved provider
+for one invocation. If it is absent, Penguin uses the saved provider; if the config also has no
+provider, it defaults to LM Studio.
 
-The provider defaults are:
+For every setting, the precedence is:
 
-- LM Studio: `http://localhost:1249/v1`
-- llama.cpp: `http://localhost:8080/v1`
+```text
+environment variable > config value > provider default
+```
 
-Environment variables are `LM_STUDIO_MODEL`, `LM_STUDIO_BASE_URL`, `LLAMA_CPP_MODEL`, and `LLAMA_CPP_BASE_URL`.
-Existing configs containing only `LM_STUDIO_MODEL` remain valid and are treated as LM Studio configs. They are not rewritten at startup.
+For example, to run against llama.cpp without changing the saved config:
 
-For a mock OpenAI-compatible endpoint, point `LLAMA_CPP_BASE_URL` at the mock server and verify `penguin model` plus `penguin run` independently from a real llama.cpp test. For the real E2E test, start llama.cpp with its server enabled, select llama.cpp with `penguin model`, then run `penguin run "Hello Penguin"` and record the successful response.
+```bash
+PENGUIN_PROVIDER=llama.cpp \
+LLAMA_CPP_MODEL=your-model-id \
+LLAMA_CPP_BASE_URL=http://localhost:8080/v1 \
+penguin run "Hello Penguin"
+```
+
+Existing configs containing only `LM_STUDIO_MODEL` remain valid and are treated as LM Studio
+configs. They are not rewritten at startup. Running `penguin model` may update the config when
+you explicitly save a new selection.
+
+### Verification
+
+Both LM Studio and llama.cpp have been manually verified with the `/models` and chat-completion
+flows. Mock OpenAI-compatible endpoint tests should be recorded separately from tests against a
+real llama.cpp server.
 
 ## First Demo Project
 
@@ -106,7 +137,7 @@ This is a small, concrete task for testing the planner → worker → reviewer w
 ## Out of Scope for the Initial Prototype
 
 - Parallel agent execution
-- Multi-provider model routing
+- Automatic routing between providers
 - Unrestricted terminal or shell execution
 - Cloud workers
 - Browser automation
