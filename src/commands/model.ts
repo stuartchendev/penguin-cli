@@ -1,25 +1,32 @@
 import select from "@inquirer/select";
 import { Command } from "commander";
-import { getConfigPath, saveModel } from "../config/store.js";
+import { getConfigPath, Provider, saveModel } from "../config/store.js";
 import { listModels } from "../llm/client.js";
 
 export function registerModelCommand(program: Command): void {
   program
     .command("model")
-    .description("Select and save the default LM Studio model")
+    .description("Select and save the default local model")
     .action(async () => {
       try {
-        const models = await listModels();
+        const provider = await select<Provider>({
+          message: "Select provider:",
+          choices: [
+            { name: "LM Studio", value: "lm-studio" },
+            { name: "llama.cpp", value: "llama.cpp" },
+          ],
+        });
+        const models = await listModels(provider);
 
         if (models.length === 0) {
-          console.error("Error: LM Studio returned no available models.");
+          console.error(`Error: ${provider} returned no available models.`);
           process.exitCode = 1;
           return;
         }
 
-        if (process.env.LM_STUDIO_MODEL?.trim()) {
+        if (process.env[provider === "lm-studio" ? "LM_STUDIO_MODEL" : "LLAMA_CPP_MODEL"]?.trim()) {
           console.warn(
-            "Warning: LM_STUDIO_MODEL is set and will override the saved selection when penguin run is invoked.",
+            "Warning: the provider model environment variable is set and will override the saved selection when penguin run is invoked.",
           );
         }
 
@@ -37,8 +44,8 @@ export function registerModelCommand(program: Command): void {
           throw error;
         }
 
-        await saveModel(selectedModel);
-        console.log(`Saved model "${selectedModel}" to ${getConfigPath()}.`);
+        await saveModel(selectedModel, provider);
+        console.log(`Saved ${provider} model "${selectedModel}" to ${getConfigPath()}.`);
       } catch (error) {
         console.error(error instanceof Error ? `Error: ${error.message}` : "Error: model selection failed.");
         process.exitCode = 1;

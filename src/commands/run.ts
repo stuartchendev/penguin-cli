@@ -4,7 +4,7 @@ import { completePrompt } from "../llm/client.js";
 export function registerRunCommand(program: Command): void {
   program
     .command("run")
-    .description("Send a prompt to LM Studio")
+    .description("Send a prompt to the selected local model")
     .argument("[prompt...]", "prompt to send")
     .action(async (promptParts: string[]) => {
       const prompt = promptParts.join(" ").trim();
@@ -18,7 +18,7 @@ export function registerRunCommand(program: Command): void {
       try {
         console.log(await completePrompt(prompt));
       } catch (error) {
-        console.error(error instanceof Error ? `Error: ${error.message}` : "Error: LM Studio request failed.");
+        console.error(error instanceof Error ? `Error: ${error.message}` : "Error: local model request failed.");
         process.exitCode = 1;
       }
     });

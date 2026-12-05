@@ -6,7 +6,7 @@ Penguin CLI is an experimental project for exploring how a small, role-based age
 
 ## Goals
 
-- Connect to a local language model through LM Studio.
+- Connect to a local language model through LM Studio or llama.cpp.
 - Represent different agent roles with focused prompts and responsibilities.
 - Keep workflow state explicit and centrally managed.
 - Produce outputs that can be inspected and verified.
@@ -83,8 +83,19 @@ user-editable JSON file `~/.config/penguin-cli/config.json`:
 }
 ```
 
-`LM_STUDIO_MODEL` in the process environment takes precedence over the saved config value.
-`LM_STUDIO_BASE_URL` continues to default to `http://localhost:1249/v1`.
+`penguin model` lets you select either LM Studio or llama.cpp and saves each provider's model separately.
+For each provider, environment variables take precedence over config values, which take precedence over defaults.
+The provider is selected with `PENGUIN_PROVIDER`; if it is absent, the saved provider is used, and if that is also absent, LM Studio is used.
+
+The provider defaults are:
+
+- LM Studio: `http://localhost:1249/v1`
+- llama.cpp: `http://localhost:8080/v1`
+
+Environment variables are `LM_STUDIO_MODEL`, `LM_STUDIO_BASE_URL`, `LLAMA_CPP_MODEL`, and `LLAMA_CPP_BASE_URL`.
+Existing configs containing only `LM_STUDIO_MODEL` remain valid and are treated as LM Studio configs. They are not rewritten at startup.
+
+For a mock OpenAI-compatible endpoint, point `LLAMA_CPP_BASE_URL` at the mock server and verify `penguin model` plus `penguin run` independently from a real llama.cpp test. For the real E2E test, start llama.cpp with its server enabled, select llama.cpp with `penguin model`, then run `penguin run "Hello Penguin"` and record the successful response.
 
 ## First Demo Project
 
